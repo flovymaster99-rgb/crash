@@ -569,6 +569,8 @@ function resolveCars(A,B,col){
   const mA=A.cmass(),mB=B.cmass(),iA=1/mA,iB=1/mB,IA=A.I*mA/A.mass,IB=B.I*mB/B.mass;
   const corr=Math.max(depth-.01,0)*.8/(iA+iB);
   A.x-=nx*corr*iA;A.y-=ny*corr*iA;B.x+=nx*corr*iB;B.y+=ny*corr*iB;
+  // online: a hit message from the other player was just applied to my car -> don't bounce a second time
+  if(S.online&&((A===S.player&&B.net&&A._nh>S.T-.25)||(B===S.player&&A.net&&B._nh>S.T-.25)))return;
   const ax=px-A.x,ay=py-A.y,bx=px-B.x,by=py-B.y;
   const rvx=(B.vx-B.w*by)-(A.vx-A.w*ay),rvy=(B.vy+B.w*bx)-(A.vy+A.w*ax);
   const vn=rvx*nx+rvy*ny;if(vn>=0)return;
@@ -582,6 +584,7 @@ function resolveCars(A,B,col){
   A.vx-=Jx*iA;A.vy-=Jy*iA;A.w-=(ax*Jy-ay*Jx)/IA;
   B.vx+=Jx*iB;B.vy+=Jy*iB;B.w+=(bx*Jy-by*Jx)/IB;
   A.contactT=B.contactT=S.T;
+  if(S.online)netHitOut(A,B,Jx,Jy,px,py,-vn,IA,IB);
   // damage uses the true (not effective) impulse share
   onImpact(A,-Jx*A.mass/mA,-Jy*A.mass/mA,px,py,B,-vn);
   onImpact(B,Jx*B.mass/mB,Jy*B.mass/mB,px,py,A,-vn);
@@ -3669,7 +3672,7 @@ async function netJoin(code,host){
   if(!NET.ns)return;
   try{NET.room=await(NET.p2p?NET.ns.join(code,!!host):NET.ns.join(code))}catch(e){const c=e&&e.code||'error';toast({'no-room':'ไม่พบห้องนี้ — เช็กรหัสห้องอีกครั้ง','room-taken':'รหัสห้องนี้มีคนใช้แล้ว ลองสร้างใหม่','full':'ห้องเต็มแล้ว','timeout':'เชื่อมต่อไม่สำเร็จ (หมดเวลา) — เน็ตอาจบล็อกการต่อตรง','no-peerjs':'โหลดระบบออนไลน์ไม่สำเร็จ — เช็กอินเทอร์เน็ต'}[c]||'เข้าห้องไม่ได้ ('+c+')');return}
   NET.code=code;NET.host=!!host;NET.go=null;NET.lastGo='';NET.peers=[];NET.hostOffOk=0;NET.ready=false;NET.dl=null;NET.starting=false;NET.joinT={};NET.hadHost=!!host;NET.hostSeen=performance.now();
-  NET.room.onPeers(netRoomPeers,e=>{toast('หลุดจากห้อง');netLeave()});
+  NET.room.onPeers(netRoomPeers,e=>{toast('หลุดจากห้อง');netLeave()});if(NET.room.onHit)NET.room.onHit(netOnHit);
   netRoomPresence();netLobbyPresence();startShowroom(SAVE.sel,'menu');setScreen('room');sfx.ui('confirm');
 }
 async function netLeave(){
@@ -3786,6 +3789,27 @@ function netWaitGo(){if(!S||!S.waitGo)return;
   else{const hp=netHostPeer(),g=hp&&hp.presence&&hp.presence.go;if(g&&g.id===S.waitGo&&g.t0)netSetGo(g.t0)}}
 function netBackToRoom(){if(!NET.room){toMenu();return}NET.raceId='';NET.ready=false;NET.starting=false;if(NET.host)NET.dl=null;netClearReps();startShowroom(SAVE.sel,'menu');setScreen('room');netRoomPresence();netLobbyPresence()}
 function netHostStart(){if(!NET.host||NET.starting)return;NET.starting=true;NET.ready=false;NET.dl=null;NET.go={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ti:NET.ti,tod:NET.tod,wx:NET.wx,t0:0};NET.goPrepT=performance.now();netRoomPresence();netStartRace(NET.go)}
+// ---- collision messages: when MY car touches a replica, tell that player so THEY feel the hit too ----
+// (their copy of my car is ~110 ms + ping behind, so their own physics often misses the contact)
+function netHitOut(A,B,Jx,Jy,px,py,rel,IA,IB){
+  if(!NET.room||!NET.room.sendTo)return;
+  let me,v,sgn;if(A===S.player&&B.net){me=A;v=B;sgn=1}else if(B===S.player&&A.net){me=B;v=A;sgn=-1}else return;
+  if(rel<2)return;const now=S.T;if(v._hs&&now-v._hs<.2)return;v._hs=now;me._lh=now;
+  const jx=Jx*sgn,jy=Jy*sgn; // impulse that the OTHER car receives
+  NET.room.sendTo(v.net,{k:'hit',jx:r2(jx),jy:r2(jy),ox:r2(px-v.x),oy:r2(py-v.y),rel:r1(rel),vm:v.cmass?r1(v.cmass()):0})}
+function netOnHit(from,m){
+  if(!S||!S.online||!S.player||!m||m.k!=='hit')return;const p=S.player;
+  if(p.ghost>0||p.wrecked)return;
+  const jx=+m.jx,jy=+m.jy,ox=+m.ox,oy=+m.oy,rel=+m.rel;
+  if(![jx,jy,ox,oy,rel].every(Number.isFinite))return;
+  if(S.T-(p._lh||-9)<.25)return;          // I already bounced off them locally
+  const mV=p.cmass(),iV=1/mV,IV=p.I*mV/p.mass;
+  let dvx=jx*iV,dvy=jy*iV;const dm=Math.hypot(dvx,dvy);if(dm>45){const k=45/dm;dvx*=k;dvy*=k;}
+  const k2=dm>45?45/dm:1,Jx=jx*k2,Jy=jy*k2,bx=clamp(ox,-6,6),by=clamp(oy,-6,6);
+  p.vx+=dvx;p.vy+=dvy;p.w+=clamp((bx*Jy-by*Jx)/IV,-12,12);
+  p._nh=S.T;p.contactT=S.T;
+  const rep=NET.reps.get(from)||null;
+  onImpact(p,Jx*p.mass/mV,Jy*p.mass/mV,p.x+bx,p.y+by,rep,Math.min(rel,60))}
 function netTakedownReport(victim,attacker){
   const vn=netName(((NET.peers.find(p=>p.peer===victim)||{}).presence||{}).n),an=attacker===NET.me?NET.name:netName(((NET.peers.find(p=>p.peer===attacker)||{}).presence||{}).n);
   if(!S||!S.online)return;
@@ -3804,6 +3828,14 @@ function netStatusText(){return NET.p2p&&NET.state==='on'?'ออนไลน์
 // Same API as the claude.ai room (presence / onPeers / join / leave), carried over WebRTC with PeerJS.
 // The room creator is the hub: every client talks only to the host, the host relays presence to everyone.
 const P2P_PFX='crashtd-v1-';
+// ICE servers. STUN alone fails behind CGNAT / strict routers (your "หมดเวลา" error); a TURN relay fixes it.
+// Open Relay is a public free TURN (shared, rate-limited). For the final demo, get your own free credentials
+// at https://www.metered.ca/tools/openrelay/ and replace username/credential below.
+const P2P_ICE=[
+  {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:global.stun.twilio.com:3478']},
+  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}
+];
+const P2P_OPTS={debug:0,config:{iceServers:P2P_ICE,iceCandidatePoolSize:4}};
 function p2pPeer(m){return{peer:m.id,by:null,isMe:!!m.me,sameTab:!!m.me,kind:'viewer',guest:false,presence:Object.freeze(Object.assign({},m.p||{})),updatedAt:Date.now()}}
 function p2pRoom(){
   const pres={},myId='lobby-'+Math.random().toString(36).slice(2,8);
@@ -3817,10 +3849,10 @@ function p2pRoom(){
 function p2pJoin(code,host){
   const Peer=window.Peer;if(!Peer)return Promise.reject({code:'no-peerjs'});
   return new Promise((resolve,reject)=>{
-    const st={known:new Map(),me:null,pres:{},peers:new Map(),pf:[],ef:[],conns:new Map(),hub:null,dead:false,pend:null,tick:null};
+    const st={known:new Map(),me:null,pres:{},peers:new Map(),pf:[],ef:[],conns:new Map(),hub:null,dead:false,pend:null,tick:null,hf:[]};
     let done=false;const fail=c=>{if(done)return;done=true;try{peer.destroy()}catch(_){}reject({code:c})};
     const ok=()=>{if(done)return;done=true;clearTimeout(to);resolve(room)};
-    const to=setTimeout(()=>fail('timeout'),15000);
+    const to=setTimeout(()=>fail('timeout'),25000);
     const list=()=>[p2pPeer({id:st.me,me:1,p:st.pres}),...[...st.peers].map(([id,p])=>p2pPeer({id,p}))];
     const emit=(chg)=>{const a=Object.freeze(list()),cur=new Map(a.map(p=>[p.peer,p])),J=[],U=[],L=[];
       for(const p of a){if(!st.known.has(p.peer))J.push(p);else if(chg&&(chg===true||chg.has(p.peer)))U.push(p)}
@@ -3829,7 +3861,7 @@ function p2pJoin(code,host){
     const die=c=>{if(st.dead)return;st.dead=true;clearInterval(st.tick);for(const f of st.ef)try{f({code:c})}catch(_){}};
     const snap=()=>({t:'s',ids:[st.me,...st.peers.keys()],peers:[[st.me,st.pres],...st.peers]});
     const bcast=(m,skip)=>{for(const[id,c]of st.conns)if(id!==skip&&c.open)try{c.send(m)}catch(_){}};
-    const peer=host?new Peer(P2P_PFX+code,{debug:0}):new Peer({debug:0});
+    const peer=host?new Peer(P2P_PFX+code,P2P_OPTS):new Peer(P2P_OPTS);
     peer.on('error',e=>{const t=e&&e.type||'error';
       if(!done)fail(t==='unavailable-id'?'room-taken':t==='peer-unavailable'?'no-room':t);
       else if(t==='network'||t==='server-error'||t==='socket-error'){/* signalling lost: open data channels keep working */}});
@@ -3838,6 +3870,7 @@ function p2pJoin(code,host){
       const c=peer.connect(P2P_PFX+code,{serialization:'json'});st.hub=c;
       c.on('open',()=>{c.send({t:'p',p:st.pres});ok()});
       c.on('data',m=>{if(!m||typeof m!=='object')return;
+        if(m.t==='h'){for(const f of st.hf)try{f(m.from,m.m)}catch(e){console.error(e)}return}
         if(m.t==='full'){fail('full');die('full');return}
         if(m.t==='s'&&Array.isArray(m.peers)){const keep=new Set(m.ids||[]);for(const id of[...st.peers.keys()])if(!keep.has(id))st.peers.delete(id);
           const ch=new Set();for(const[id,p]of m.peers)if(id!==st.me&&p&&typeof p==='object'){const o=st.peers.get(id);if(!o||JSON.stringify(o)!==JSON.stringify(p))ch.add(id);st.peers.set(id,p)}emit(ch)}
@@ -3848,7 +3881,12 @@ function p2pJoin(code,host){
     if(host)peer.on('connection',c=>{
       c.on('open',()=>{if(st.conns.size>=NET_MAX-1){try{c.send({t:'full'})}catch(_){}setTimeout(()=>c.close(),300);return}
         st.conns.set(c.peer,c);c.send(snap())});
-      c.on('data',m=>{if(!m||m.t!=='p'||!m.p||typeof m.p!=='object')return;
+      c.on('data',m=>{
+        if(m&&m.t==='h'&&typeof m.to==='string'&&m.m&&typeof m.m==='object'){
+          if(m.to===st.me){for(const f of st.hf)try{f(c.peer,m.m)}catch(e){console.error(e)}}
+          else{const d=st.conns.get(m.to);if(d&&d.open)try{d.send({t:'h',from:c.peer,m:m.m})}catch(_){}}
+          return}
+        if(!m||m.t!=='p'||!m.p||typeof m.p!=='object')return;
         const s=JSON.stringify(m.p);if(s.length>6000)return;st.peers.set(c.peer,m.p);bcast({t:'p',id:c.peer,p:m.p},c.peer);emit(new Set([c.peer]))});
       const gone=()=>{if(!st.conns.has(c.peer))return;st.conns.delete(c.peer);st.peers.delete(c.peer);bcast({t:'l',id:c.peer});emit()};
       c.on('close',gone);c.on('error',gone)});
@@ -3858,9 +3896,13 @@ function p2pJoin(code,host){
           if(host)bcast({t:'p',id:st.me,p});else if(st.hub&&st.hub.open)try{st.hub.send({t:'p',p})}catch(_){}
           emit(new Set([st.me]))},33);return Promise.resolve()},
       onPeers(f,ef){st.pf.push(f);if(ef)st.ef.push(ef);setTimeout(emit,0);return()=>{}},
+      onHit(f){st.hf.push(f)},
+      sendTo(to,m){if(st.dead||!to||to===st.me)return;
+        if(host){const d=st.conns.get(to);if(d&&d.open)try{d.send({t:'h',from:st.me,m})}catch(_){}}
+        else if(st.hub&&st.hub.open)try{st.hub.send({t:'h',to,m})}catch(_){}},
       peers:list,connected:()=>!st.dead,onConnection(f){setTimeout(()=>f(true),0);return()=>{}},
       emit(){return Promise.resolve()},on(){return()=>{}},
-      leave(){st.pf=[];st.ef=[];st.dead=true;clearInterval(st.tick);if(host)bcast({t:'l',id:st.me});setTimeout(()=>{try{peer.destroy()}catch(_){}},150);return Promise.resolve()}};
+      leave(){st.pf=[];st.ef=[];st.hf=[];st.dead=true;clearInterval(st.tick);if(host)bcast({t:'l',id:st.me});setTimeout(()=>{try{peer.destroy()}catch(_){}},150);return Promise.resolve()}};
   });
 }
 // small DOM prompt (room code / name) that works with phone keyboards
