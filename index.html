@@ -1266,7 +1266,8 @@ function pollPad(){
   const b=i=>gp.buttons[i]&&gp.buttons[i].pressed,bv=i=>gp.buttons[i]?gp.buttons[i].value:0;
   PAD={st:Math.abs(gp.axes[0])>.15?gp.axes[0]:0,th:Math.max(bv(7),b(0)?1:0),br:bv(6),hb:b(2)||b(5),bo:b(1)||b(4)};
   const map={12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight',0:'Enter',1:'Escape',9:'Escape',3:'KeyR'};
-  for(const i in map){const now=!!b(+i);if(now&&!PADPREV[i]){if(UI.screen==='game'&&(+i===0||+i===1))continue;handleKey(map[i])}PADPREV[i]=now}
+  map[4]='KeyQ';map[5]='KeyE';// LB / RB switch vehicle category on the select screen
+  for(const i in map){const now=!!b(+i);if(now&&!PADPREV[i]){if(UI.screen==='game'&&(+i===0||+i===1))continue;if((+i===4||+i===5)&&UI.screen!=='vsel'){PADPREV[i]=now;continue}handleKey(map[i])}PADPREV[i]=now}
 }
 addEventListener('keydown',e=>{initAudio();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(!KEYS[e.code])handleKey(e.code);KEYS[e.code]=true});
 addEventListener('keyup',e=>{KEYS[e.code]=false});
@@ -2178,8 +2179,10 @@ function buildDyn(night){
     if(c.boosting){for(let i=0;i<5;i++){const k=i/5,bx=c.x-f.x*(c.hl+.2+k*1.6),by=c.y-f.y*(c.hl+.2+k*1.6);for(const s of [-1,1]){const ex=bx+r.x*s*.35,ey=by+r.y*s*.35;bb(ad,ex+rnd(-.04,.04),h+.36,ey,.16*(1-k*.6)+rnd(0,.05),i<2?[.85,.95,1]:[.25,.6,1],.85-k*.6,0)}}}
     if(c.inst&&c.inst.Mb){const I=c.inst,Mb=I.Mb,an=I.M.meta.anchors.lights||[];const wp=p=>[Mb[0]*p[0]+Mb[4]*p[1]+Mb[8]*p[2]+Mb[12],Mb[1]*p[0]+Mb[5]*p[1]+Mb[9]*p[2]+Mb[13],Mb[2]*p[0]+Mb[6]*p[1]+Mb[10]*p[2]+Mb[14]];
       const hl=(night||S.showroom)&&!c.wrecked,lit=I.lightsOn!==undefined?I.lightsOn:1;
+      // light emission: brake lights flare when braking, headlights get a small glow at night (bloom setting on)
+      const brk=!c.wrecked&&c.input&&c.input.br>.1&&c.fwd&&c.fwd()>-1,glowHL=hl&&gx().bloom&&lit>.1;
       for(const a of an){const ip=I.by[a.name];if(!ip||!ip.on)continue;const q=wp([a.c[0],a.c[1],a.c[2]+(a.front?-.04:.04)]);
-        }}
+        if(a.front){if(glowHL&&Math.hypot(q[0]-CAM.eye[0],q[2]-CAM.eye[2])>7)bb(ad,q[0],q[1],q[2],.16,[1,.95,.82],.26*lit)}else if(brk)bb(ad,q[0],q[1],q[2],.26,[1,.08,.05],.55);else if(hl)bb(ad,q[0],q[1],q[2],.16,[1,.1,.06],.22*lit)}}
     else{
     if(false){const bs=c.inst?.22:.32;for(const s of [-1,1])bb(ad,c.x-f.x*(c.hl+.05)+r.x*s*c.hw*.6,h+(c.inst?.6:.75),c.y-f.y*(c.hl+.05)+r.y*s*c.hw*.6,c.input.br?bs:bs*.7,[1,.1,.1],c.input.br?.55:.3)}
     if(false){const L=18,w0=c.hw*.9,w1=4.2,P=(lf,lx)=>[c.x+f.x*lf+r.x*lx,elev(c.y+f.y*lf)+.07,c.y+f.y*lf+r.y*lx];
@@ -3931,7 +3934,7 @@ const SCREENS={
     btn('LEAVE ROOM',90,512,560,48,()=>{netLeave();toMenu()},{size:20,edge:'#ff3d3d'});
     if(NET.p2p){const k=easeOut(clamp((UI.t-(UI.scrT||0)-.35)/.4,0,1));u.save();u.globalAlpha*=k;
       T('รหัสห้อง',96,600,15,'#9fb3c8','left',FP,0);T(NET.code.slice(3).toUpperCase(),96,650,48,'#ffd23a','left');u.restore();
-      btn('COPY ROOM LINK',290,598,360,56,p2pCopyLink,{size:20,sub:'ส่งให้เพื่อน'})}
+      btn('COPY LINK',290,598,175,56,p2pCopyLink,{size:18});btn('COPY CODE',480,598,170,56,()=>{const c=NET.code.slice(3).toUpperCase();(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('คัดลอกรหัสห้อง '+c+' แล้ว'),()=>toast('รหัสห้อง: '+c))},{size:18})}
     // right panel: ready clock + animated player cards
     const x=VW*.5+20,pw=VW*.46,kp=easeOut(clamp((UI.t-(UI.scrT||0)-.05)/.45,0,1));u.save();u.globalAlpha*=kp;
     sk(x-20+(1-kp)*120,150,pw,48,'rgba(8,10,22,.86)','#3ad1ff');
@@ -4336,7 +4339,7 @@ function frame(now){
   if(typeof drawTouch==='function')drawTouch();
   if(UI.sel>=UI.buttons.length&&UI.buttons.length)UI.sel=UI.buttons.length-1;
   if(UI.msgT>0){UI.msgT-=dt;u.globalAlpha=clamp(UI.msgT*2,0,1);sk(VW/2-260,VH-130,520,50,'rgba(8,10,22,.92)','#ffd23a');T(UI.msg,VW/2,VH-97,20,'#fff','center',FB,0);u.globalAlpha=1}
-  T('build 12-14 b17 audio · '+gx().q.toUpperCase(),VW-20,VH-28,10,'rgba(255,255,255,.35)','right',FP,0);
+  T('build 12-14 b18 lights · '+gx().q.toUpperCase(),VW-20,VH-28,10,'rgba(255,255,255,.35)','right',FP,0);
   if(UI.rErr)T('RENDER ERROR: '+UI.rErr,20,VH-40,13,'#ff6b6b','left',FP,0);
   if(SAVE.settings.fps)T(Math.round(fps)+' FPS',VW-20,VH-10,12,'#7dff4a','right',FP,0);
   audioUpdate();
