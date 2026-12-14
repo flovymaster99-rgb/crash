@@ -593,6 +593,8 @@ function resolveCars(A,B,col){
   // damage uses the true (not effective) impulse share
   onImpact(A,-Jx*A.mass/mA,-Jy*A.mass/mA,px,py,B,-vn);
   onImpact(B,Jx*B.mass/mB,Jy*B.mass/mB,px,py,A,-vn);
+  // only the car driving INTO the other reports the hit, so the two machines never both send it
+  if(S.online){const aIn=A.vx*nx+A.vy*ny,bIn=-(B.vx*nx+B.vy*ny);if(A===S.player&&B.net&&aIn>bIn)netQueueHit(B,Jx*B.mass/mB,Jy*B.mass/mB,px,py,-vn);else if(B===S.player&&A.net&&bIn>aIn)netQueueHit(A,-Jx*A.mass/mA,-Jy*A.mass/mA,px,py,-vn)}
 }
 function resolveStatic(c,px,py,nx,ny,depth,kind,e,mu){
   c.x+=nx*depth;c.y+=ny*depth;
@@ -687,6 +689,8 @@ function onImpact(c,Jx,Jy,px,py,other,rel){
   const zm={f:1.3,r:1,l:.9,rt:.9}[zone];
   let amt=Math.pow(Math.max(0,dv-3),1.35)*.85*zm*(other==='wall'?1.15:1);
   if(c.kind==='player'&&S.mode!=='crash')amt*=.8;
+  if(c.kind==='player'&&other&&other.net&&!c._netHit)amt*=.2;
+  if(c._netHit)amt*=1.5;
   const now=S.T;
   if(other&&other.kind){
     if(other.kind==='player'){c.lastPlayerHit=now;c.lastCause='player'}
@@ -4654,7 +4658,7 @@ ui.addEventListener('mousedown',e=>{if(UI.screen!=='vehicles'||!THUMBS)return;co
 // A takedown is reported by the victim (who hit me last) and credited by the attacker.
 const NET={ns:null,state:'init',err:'',conn:false,lobby:[],name:'',room:null,code:'',host:false,peers:[],me:'',
   ti:0,tod:'auto',wx:'clear',go:null,lastGo:'',raceId:'',reps:new Map(),buf:new Map(),trBuf:[],trs:new Map(),hostOff:0,ready:false,dl:null,joinT:{},sendT:0,wbN:0,wbSeen:{},myWb:null,feedSeen:{}};
-const NET_MAX=8,NET_DELAY=110;
+const NET_MAX=8,NET_DELAY=80,NET_LEAD=.09;
 function netName(n){let o='';for(const ch of String(n||'')){const k=ch.codePointAt(0);if(k<32||(k>=127&&k<160)||(k>=0x200b&&k<=0x200f)||(k>=0x2028&&k<=0x202e)||(k>=0x2060&&k<=0x206f)||k===0xfeff)continue;o+=ch}return o.trim().slice(0,16)||'DRIVER'}
 async function netInit(){
   if(NET.state!=='init'&&NET.state!=='off')return;NET.state='connecting';NET.err='';
@@ -4713,6 +4717,7 @@ function netRoomPeers(ch){
     if(q.h===1&&q.go&&typeof q.go.id==='string'&&q.go.id!==NET.lastGo&&UI.screen==='room')netStartRace(q.go);
     // takedown reports: victim names its attacker
     if(Array.isArray(q.wb)&&typeof q.wb[0]==='string'&&NET.wbSeen[p.peer]!==q.wb[1]){NET.wbSeen[p.peer]=q.wb[1];netTakedownReport(p.peer,q.wb[0])}
+    if(S&&S.online&&q.rid===NET.raceId&&Array.isArray(q.hit)){const hs=NET.hitSeen||(NET.hitSeen={});for(const h of q.hit)if(Array.isArray(h)&&h[0]===NET.me&&h[1]>(hs[p.peer]||0)){hs[p.peer]=h[1];netApplyHit(p.peer,h)}}
   }
   for(const p of ch.left){const r=NET.reps.get(p.peer);if(r)netDropRep(p.peer);NET.buf.delete(p.peer)}
   // host migration: nobody hosting -> lowest peer label takes over
@@ -4727,6 +4732,17 @@ function netBecomeHost(){toast('คุณเป็นโฮสต์ของห
 function netPush(map,peer,t,q){let b=map.get(peer);if(!b){b=[];map.set(peer,b)}const s=q.s;
   b.push({t,x:+s[0],y:+s[1],z:+s[2],a:+s[3],vx:+s[4],vy:+s[5],w:+s[6],th:+s[7],bo:+s[8],wr:+s[9],gh:+s[10],tot:+s[11],rb:Array.isArray(q.rb)&&q.rb.length===7?q.rb.map(Number):null,car:q.car|0,pt:q.pt|0,n:netName(q.n),fin:q.fin});
   if(b.length>14)b.shift()}
+// online hits: the car that rams reports the impulse to the victim, whose own machine applies it (push, damage, takedown credit)
+function netQueueHit(rep,jx,jy,px,py,vn){if(!rep||!rep.net||Math.hypot(jx,jy)<rep.mass*1.5)return;const now=performance.now(),L=NET.hits||(NET.hits=[]);
+  const lx=(px-rep.x)*rep.r.x+(py-rep.y)*rep.r.y,lf=(px-rep.x)*rep.f.x+(py-rep.y)*rep.f.y,last=L[L.length-1];
+  if(last&&last[0]===rep.net&&now-(NET.hitT||0)<120){last[2]=r1(last[2]+jx);last[3]=r1(last[3]+jy);last[6]=r1(Math.max(last[6],vn));return}
+  NET.hitSeq=(NET.hitSeq||0)+1;NET.hitT=now;L.push([rep.net,NET.hitSeq,r1(jx),r1(jy),r2(lx),r2(lf),r1(vn)]);if(L.length>8)L.shift();NET.sendT=0}
+function netApplyHit(from,h){const p=S&&S.player;if(!p||!S.online||p.wrecked||p.ghost>0||S.state!=='run')return;
+  const jx=+h[2],jy=+h[3],lx=+h[4]||0,lf=+h[5]||0,vn=+h[6]||0;if(!Number.isFinite(jx+jy))return;const rep=NET.reps.get(from)||null;
+  const px=p.x+p.r.x*lx+p.f.x*lf,py=p.y+p.r.y*lx+p.f.y*lf,k=.8;
+  if(p.rb){}else{p.vx+=jx/p.mass*k;p.vy+=jy/p.mass*k;p.w+=((px-p.x)*jy-(py-p.y)*jx)/p.I*k}
+  p._netHit=true;try{onImpact(p,jx,jy,px,py,rep||'racer',vn)}finally{p._netHit=false}
+  if(rep){p.lastRacerHit=S.T;p.lastRacer=rep}}
 function netPushTraffic(t,tr){NET.trBuf.push({t,tr});if(NET.trBuf.length>14)NET.trBuf.shift()}
 function netLerpA(a,b,k){return a+wrapA(b-a)*k}
 function netAt(b,rt){ // snapshot interpolation; short extrapolation past the newest sample
@@ -4769,7 +4785,7 @@ function netTrafficStep(rt){
 function netStep(){
   if(NET.room&&!NET.host&&NET.hadHost&&!netHostPeer()&&performance.now()-NET.hostSeen>2500)netRoomPeers({peers:NET.room.peers(),joined:[],updated:[],left:[]});
   if(!S||!S.online)return;netWaitGo();const rt=performance.now()-NET_DELAY;
-  for(const [peer,b] of NET.buf){const s=netAt(b,rt);if(!s)continue;let c=NET.reps.get(peer);if(!c)c=netMakeRep(peer,s);if(c)netApply(c,s)}
+  for(const [peer,b] of NET.buf){const s=netAt(b,rt);if(!s)continue;if(!s.rb&&!s.wr){s.x+=s.vx*NET_LEAD;s.y+=s.vy*NET_LEAD;s.a+=s.w*NET_LEAD}let c=NET.reps.get(peer);if(!c)c=netMakeRep(peer,s);if(c)netApply(c,s)}
   if(!NET.host)netTrafficStep(rt);
 }
 const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000,r1=v=>Math.round(v*10)/10;
@@ -4779,7 +4795,7 @@ function netSend(){
   const o={n:NET.name,car:SAVE.sel,pt:0,h:NET.host?1:0,st:'race',rid:NET.raceId,ld:NET.raceId,hn:Date.now(),
     s:[r2(p.x),r2(p.y),r2(p.z),r3(p.a),r1(p.vx),r1(p.vy),r2(p.w),p.input.th?1:0,p.boosting?1:0,p.wrecked?1:0,p.ghost>0?1:0,Math.round(p.total)],
     rb:rb?[r2(rb.p[0]),r2(rb.p[1]),r2(rb.p[2]),r3(rb.q[0]),r3(rb.q[1]),r3(rb.q[2]),r3(rb.q[3])]:null,
-    fin:p.finished?r2(S.elapsed):null,wb:NET.myWb,tr:null};
+    fin:p.finished?r2(S.elapsed):null,wb:NET.myWb,hit:NET.hits&&NET.hits.length?NET.hits:null,tr:null};
   if(NET.host){o.ti=NET.ti;o.tod=NET.tod;o.wx=NET.wx;o.go=NET.go;
     const foc=[p].concat([...NET.reps.values()]),L=[];
     for(const c of S.cars){if(c.kind!=='traffic'||c.netT)continue;let md=1e9;for(const f of foc)md=Math.min(md,Math.abs(c.y-f.y));if(md>420)continue;L.push([md,c])}
@@ -4791,7 +4807,7 @@ function netStartRace(go){
   const keys=netCars().map(i=>CARS[i].key);
   withModels(keys,'กำลังโหลดรถผู้เล่น...',()=>{
     const sv=[SAVE.tod,SAVE.weather];SAVE.tod=['auto','day','dusk','night'].includes(go.tod)?go.tod:'auto';SAVE.weather=['clear','rain','storm','fog','snow'].includes(go.wx)?go.wx:'clear';
-    NET.raceId=go.id;NET.buf.clear();NET.trBuf=[];NET.reps.clear();NET.trs.clear();NET.myWb=null;
+    NET.raceId=go.id;NET.buf.clear();NET.trBuf=[];NET.reps.clear();NET.trs.clear();NET.myWb=null;NET.hits=[];NET.hitSeen={};
     startSession('race',ti,SAVE.sel,false,{online:true,grid,n:order.length,trf:go.trf??1});SAVE.tod=sv[0];SAVE.weather=sv[1];
     // everyone hits GO at the host's moment (host clock offset learned from its presence)
     // two-step start: everyone loads, the host waits until all are loaded, then sends one GO moment
@@ -4961,7 +4977,7 @@ function frame(now){
   if(UI.sel>=UI.buttons.length&&UI.buttons.length)UI.sel=UI.buttons.length-1;
   if(NET.room||NOTES.length)drawNotes(dt);
   if(UI.msgT>0){UI.msgT-=dt;u.globalAlpha=clamp(UI.msgT*2,0,1);sk(VW/2-260,VH-130,520,50,'rgba(8,10,22,.92)','#ffd23a');T(UI.msg,VW/2,VH-97,20,'#fff','center',FB,0);u.globalAlpha=1}
-  T('build 12-15 b28 engines · '+gx().q.toUpperCase(),VW-20,VH-28,10,'rgba(255,255,255,.35)','right',FP,0);
+  T('build 12-15 b29 net hits · '+gx().q.toUpperCase(),VW-20,VH-28,10,'rgba(255,255,255,.35)','right',FP,0);
   if(UI.rErr)T('RENDER ERROR: '+UI.rErr,20,VH-40,13,'#ff6b6b','left',FP,0);
   if(SAVE.settings.fps)T(Math.round(fps)+' FPS',VW-20,VH-10,12,'#7dff4a','right',FP,0);
   audioUpdate();
