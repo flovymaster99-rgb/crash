@@ -1489,7 +1489,7 @@ function ambEnvStep(dt,t){
 //  sc       supercharger {r: whine ratio to rpm, a: level}   hyb  hybrid/electric whine level   fan  T.50 rear fan hum
 //  shift    seq | dog | dct | auto | man | bike | ev        lim  hard | soft | bounce | none        pops  overrun crackle 0…1.2
 const VAP={
-  r34:    {arch:'i6',   idle:950, lope:.06,tilt:0.3, sub:.3, mech:.35,gw:0,  turbo:2,spool:900, bov:'flutter',shift:'man', lim:'hard',  pops:.4,exh:205},
+  r34:    {arch:'i6',   idle:950, lope:.06,tilt:0.1, sub:.45,mech:.3, gw:0,  turbo:2,spool:900, bov:'flutter',shift:'man', lim:'hard',  pops:.4,exh:165},
   m4wb:   {arch:'i6',   idle:900, lope:.1, tilt:0,  sub:.45,mech:.25,gw:0,  turbo:2,spool:1000,bov:'psh',    shift:'dct', lim:'soft',  pops:.9,tilt:-0.1,exh:135},
   raptor: {arch:'v8cp', idle:750, lope:.75,tilt:-0.45,sub:.95,mech:.2, gw:0,  sc:{r:.24,a:1.2},exh:105,                shift:'auto',lim:'soft',  pops:.3},
   gt500p: {arch:'v8cp', idle:800, lope:.6, tilt:-.2,sub:.85,mech:.25,gw:0,  sc:{r:.29,a:1.5},tilt:.05,exh:150,                shift:'dct', lim:'hard',  pops:.7},
@@ -1497,18 +1497,18 @@ const VAP={
   mt09:   {arch:'i3',   idle:1300,lope:.55,tilt:.2, sub:.2, mech:.5, gw:.1, shift:'bike',lim:'bounce',pops:.5},
   h2:     {arch:'i4',   idle:1300,lope:.05,tilt:.35,sub:.15,mech:.6, gw:.15,sc:{r:.42,a:1.5},                shift:'bike',lim:'bounce',pops:.3},
   h2r:    {arch:'i4',   idle:1400,lope:.08,tilt:.5, sub:.15,mech:.8, gw:.35,sc:{r:.46,a:2.2},                shift:'bike',lim:'hard',  pops:.8},
-  m4gt3:  {arch:'i6',   idle:1300,lope:.08,tilt:.3, sub:.4, mech:.5, gw:.7, turbo:2,spool:1100,bov:0,        shift:'seq', lim:'hard',  pops:1},
+  m4gt3:  {arch:'i6',   idle:1300,lope:.08,tilt:.55,sub:.3, mech:.7, gw:1,  turbo:2,spool:1100,bov:0,        shift:'seq', lim:'hard',  pops:1,rasp:1.5,exh:240},
   f296:   {arch:'v6',   idle:1200,lope:.05,tilt:.45,sub:.3, mech:.5, gw:.6, turbo:2,spool:1300,bov:'psh',    shift:'seq', lim:'hard',  pops:.8},
   f488:   {arch:'v8fp', idle:1200,lope:0,  tilt:.2, sub:.45,mech:.45,gw:.6, turbo:2,spool:1050,bov:'psh',    shift:'seq', lim:'hard',  pops:.7},
   amggt3: {arch:'v8cp', idle:1000,lope:.35,tilt:-.35,sub:1,  mech:.7, gw:.45,shift:'seq', lim:'hard',  pops:1,exh:95},
-  mgt3:   {arch:'v8cp', idle:1250,lope:.95,tilt:.1, sub:.75,mech:.15,gw:.6, shift:'seq', lim:'hard',  pops:.9,rasp:1.2,exh:175},
+  mgt3:   {arch:'v8cp', idle:1250,lope:.95,tilt:-.25,sub:1, mech:.15,gw:.4, shift:'seq', lim:'hard',  pops:.9,rasp:1.1,exh:120},
   p992:   {arch:'flat6',idle:1100,lope:.04,tilt:0.35,sub:.3, mech:.7, gw:.6, shift:'seq', lim:'hard',  pops:.5,exh:170},
   p992x:  {arch:'flat6',idle:1150,lope:0.16, tilt:.6, sub:.3, mech:.85,gw:1, shift:'seq', lim:'hard',  pops:.95,rasp:1.3,exh:260,tilt:0.8},
-  c9:     {arch:'v8cp', idle:950, lope:.4, tilt:-.05,sub:.8,mech:.4, gw:.55,turbo:2,spool:700, bov:'flutter',shift:'dog', lim:'hard',  pops:.6,tilt:-0.25,exh:130},
+  c9:     {arch:'v8fp', idle:950, lope:.1, tilt:.1,  sub:.6,mech:.4, gw:.55,turbo:2,spool:700, bov:'flutter',shift:'dog', lim:'hard',  pops:.6,exh:150},
   m765:   {arch:'v8fp', idle:1000,lope:0,  tilt:.15,sub:.45,mech:.35,gw:.1, turbo:2,spool:1200,bov:'psh',    shift:'dct', lim:'hard',  pops:.6},
   sian:   {arch:'v12',  idle:1000,lope:.02,tilt:.6, sub:.35,mech:.45,gw:.1, hyb:.8, shift:'seq', lim:'hard',  pops:.45},
   cent:   {arch:'v12',  idle:950, lope:.03,tilt:.55,sub:.35,mech:.4, gw:.1, shift:'seq', lim:'hard',  pops:.55},
-  hoon:   {arch:'v8cp', idle:1100,lope:.85,tilt:-.2,sub:1,  mech:.4, gw:.6, turbo:2,spool:850, bov:'flutter',shift:'seq', lim:'hard',  pops:1.2},
+  hoon:   {arch:'v8cp', idle:1100,lope:.85,tilt:.15,sub:.8, mech:.6, gw:.9, turbo:2,spool:850, bov:'flutter',shift:'seq', lim:'hard',  pops:1.2,rasp:1.5,exh:210},
   spanop: {arch:'v10',  idle:950, lope:.05,tilt:.4, sub:.45,mech:.4, gw:.1, turbo:2,spool:950, bov:'psh',    shift:'dct', lim:'hard',  pops:.6},
   w1:     {arch:'v8fp', idle:1100,lope:0,  tilt:.25,sub:.45,mech:.4, gw:.1, turbo:2,spool:1250,bov:'psh',hyb:1.2,shift:'dct',lim:'soft',pops:.3},
   chiron: {arch:'w16',  idle:800, lope:.15,tilt:-.35,sub:1, mech:.25,gw:0,  turbo:4,spool:650, bov:'psh',    shift:'dct', lim:'soft',  pops:.1},
@@ -1543,7 +1543,7 @@ function vapLayers(v,C){
 function vapDrive(v,c,gain,rate,t,rpm,red,load,player){const P=v.vp,sp=v.spec;if(!P){for(const g of[v.subg,v.mg,v.mng,v.gwg,v.twg,v.e2g,v.e3g,v.jg])g.gain.setTargetAtTime(0,t,.1);return}
   const f=rpm/120*rate,fire=f*sp.cyl,rr=rpm/red,spd=Math.abs(c.fwd?c.fwd():0),off=c.wrecked;
   // low layer: half the firing frequency, strongest at low rpm and with lope
-  v.sub.frequency.setTargetAtTime(Math.max(18,fire*.5),t,.02);v.subg.gain.setTargetAtTime(off||P.arch==='ev'?0:(P.sub||0)*(.09+.07*load)*(1.1-rr*.6)*gain,t,.04);
+  v.sub.frequency.setTargetAtTime(Math.max(18,fire*.5),t,.02);v.subg.gain.setTargetAtTime(off||P.arch==='ev'?0:(P.sub||0)*((v.at||{}).sub??1)*(.09+.07*load)*(1.1-rr*.6)*gain,t,.04);
   // mechanical: valvetrain chatter + high band noise
   v.mo.frequency.setTargetAtTime(fire*(P.arch==='flat6'?3.2:P.arch==='v12'?2.6:2.9),t,.02);v.mbp.frequency.setTargetAtTime(Math.min(8000,1800+rpm*.45),t,.05);
   v.mg.gain.setTargetAtTime(off||P.arch==='ev'?0:(P.mech||0)*.022*(.3+rr)*gain,t,.05);v.mng.gain.setTargetAtTime(off||P.arch==='ev'?0:(P.mech||0)*.012*rr*(.4+load)*gain,t,.05);
@@ -1598,6 +1598,27 @@ const ENG={
   cent:{cyl:12,red:8600,idle:950,turbo:0,exh:280,bright:.95,rasp:.65,var:.05,name:'6.5 V12 (naturally aspirated)'},
   _traffic:{cyl:4,red:6000,idle:800,turbo:0,exh:140,bright:.3,rasp:.25,var:.12}
 };
+// Each engine family gets its own tone chain, so families sound different in kind, not just in pitch:
+//  drive  waveshaper saturation (clean V12 … raw DFV / rotary)    lp  [base Hz, Hz per rpm, cap] tone ceiling    q  lowpass resonance
+//  fm     formant peaks [base Hz, Hz per rpm, dB, Q] (body / nasal / scream)    sub  low layer ×    lope  cam-rate amplitude burble
+//  howl   resonant band at 1.5× firing (flat-six / V10 howl)    oct  2nd-order "scream" layer    rasp  exhaust rasp ×
+const ARCHT={
+  v8cp:  {drive:3.4,lp:[260,.10,2000],q:1.5,fm:[[105,0,8,1.1],[380,.015,5,1.6]],sub:1.7,lope:1,  howl:0,  oct:0,  rasp:1.3},
+  v8fp:  {drive:2.6,lp:[700,.30,5200],q:2.2,fm:[[950,.05,6,2],[2600,.08,4,3]],   sub:.4, lope:0,  howl:.35,oct:.35,rasp:1.1},
+  v12:   {drive:1.35,lp:[950,.45,7500],q:1.0,fm:[[1400,.10,6,1.3],[3200,.1,3,2]],sub:.3, lope:0,  howl:.3, oct:.7, rasp:.45},
+  v10:   {drive:2.2,lp:[850,.36,6200],q:1.9,fm:[[1150,.07,6,2.2],[2900,.06,3,3]],sub:.5, lope:.05,howl:.45,oct:.45,rasp:.9},
+  flat6: {drive:2.0,lp:[800,.40,6800],q:1.6,fm:[[700,.06,4,1.5],[2200,.12,5,2.6]],sub:.3, lope:0,  howl:1.1,oct:.35,rasp:.85},
+  i6:    {drive:1.6,lp:[560,.22,4200],q:1.2,fm:[[560,.04,5,1.3],[1500,.05,3,1.8]],sub:.6, lope:0,  howl:.15,oct:.2, rasp:.6},
+  v6:    {drive:2.3,lp:[700,.30,5400],q:1.9,fm:[[1000,.06,6,2],[2400,.07,3,2.5]], sub:.4, lope:0,  howl:.25,oct:.35,rasp:.95},
+  i4:    {drive:3.0,lp:[950,.33,6500],q:2.6,fm:[[1800,.06,9,2.6],[3600,.05,4,3]], sub:.25,lope:0,  howl:0,  oct:.25,rasp:1.45},
+  i3:    {drive:2.8,lp:[600,.22,4300],q:1.8,fm:[[480,.03,7,1.5],[1600,.05,4,2]],  sub:.6, lope:.5, howl:0,  oct:.15,rasp:1.25},
+  w16:   {drive:1.25,lp:[230,.07,1400],q:.9,fm:[[85,0,9,1],[290,.01,4,1.2]],      sub:1.9,lope:.12,howl:0,  oct:0,  rasp:.35},
+  f1h:   {drive:1.5,lp:[1600,.48,9500],q:1.4,fm:[[2600,.10,6,2],[5200,.05,3,3]],  sub:.15,lope:0,  howl:.4, oct:.8, rasp:.45},
+  dfv:   {drive:3.5,lp:[1000,.42,8500],q:2.4,fm:[[1500,.08,7,2],[3800,.06,4,3]],  sub:.4, lope:.15,howl:.2, oct:.45,rasp:1.7},
+  rotary:{drive:3.8,lp:[700,.30,5200],q:2.9,fm:[[900,.06,9,3.2],[2600,.05,4,3]],  sub:.5, lope:.25,howl:0,  oct:.2, rasp:1.6},
+  ev:    {drive:1,  lp:[2000,0,2000],q:.7, fm:[[1000,0,0,1],[3000,0,0,1]],        sub:0,  lope:0,  howl:0,  oct:0,  rasp:0},
+  traf:  {drive:1.4,lp:[380,.12,1700],q:.9,fm:[[300,0,3,1],[900,0,1,1]],          sub:.5, lope:0,  howl:0,  oct:0,  rasp:.5}};
+const SHCURVE={};function shCurve(d){d=Math.round(d*10)/10;if(SHCURVE[d])return SHCURVE[d];const cv=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1023.5-1;cv[i]=Math.tanh(x*d)/Math.tanh(d)}return SHCURVE[d]=cv}
 function engineWave(spec,key){
   AU.waves=AU.waves||{};if(AU.waves[key])return AU.waves[key];
   const C=AU.c,K=spec.cyl,N=Math.min(512,Math.max(80,K*40)),re=new Float32Array(N),im=new Float32Array(N),R=mulberry(hashStr(key)),VP=vap(key)||{};
@@ -1609,7 +1630,10 @@ function makeVoice(bus,pan){
   v.pre=C.createGain();v.pre.gain.value=.5;const g2=C.createGain();g2.gain.value=.5;
   v.sh=C.createWaveShaper();const cv=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1023.5-1;cv[i]=Math.tanh(x*1.6)/Math.tanh(1.6)}v.sh.curve=cv;v.sh.oversample='2x';
   v.lp=flt('lowpass',1500,1.1);v.ex=flt('peaking',180,1.1,8);v.ex2=flt('peaking',500,1.2,2);v.out=C.createGain();v.out.gain.value=0;
-  v.o1.connect(v.pre);v.o2.connect(g2);g2.connect(v.pre);v.pre.connect(v.sh);v.sh.connect(v.lp);v.lp.connect(v.ex);v.ex.connect(v.ex2);v.ex2.connect(v.out);
+  v.fm1=flt('peaking',400,1.2,0);v.fm2=flt('peaking',1500,1.5,0);v.lopeG=C.createGain();v.lopeG.gain.value=1;v.lopeO=C.createOscillator();v.lopeO.type='sine';v.lopeD=C.createGain();v.lopeD.gain.value=0;v.lopeO.connect(v.lopeD);v.lopeD.connect(v.lopeG.gain);v.lopeO2=C.createOscillator();v.lopeO2.type='triangle';v.lopeD2=C.createGain();v.lopeD2.gain.value=0;v.lopeO2.connect(v.lopeD2);v.lopeD2.connect(v.lopeG.gain);
+  v.o3=C.createOscillator();v.o3g=C.createGain();v.o3g.gain.value=0;v.o3.connect(v.o3g);v.o3g.connect(v.pre);
+  v.howl=flt('bandpass',900,8);v.howlG=C.createGain();v.howlG.gain.value=0;
+  v.o1.connect(v.pre);v.o2.connect(g2);g2.connect(v.pre);v.pre.connect(v.sh);v.sh.connect(v.lp);v.lp.connect(v.ex);v.ex.connect(v.ex2);v.ex2.connect(v.fm1);v.fm1.connect(v.fm2);v.fm2.connect(v.lopeG);v.lopeG.connect(v.out);v.sh.connect(v.howl);v.howl.connect(v.howlG);
   // exhaust rasp: noise gated at firing frequency
   v.rbp=flt('bandpass',600,1);v.rvca=C.createGain();v.rvca.gain.value=.5;v.fire=C.createOscillator();v.fire.type='sawtooth';const fd=C.createGain();fd.gain.value=.5;v.fire.connect(fd);fd.connect(v.rvca.gain);
   v.rg=C.createGain();v.rg.gain.value=0;loopSrc(AU.white).connect(v.rbp);v.rbp.connect(v.rvca);v.rvca.connect(v.rg);
@@ -1618,26 +1642,33 @@ function makeVoice(bus,pan){
   // turbo / supercharger / hybrid whine
   v.tb=C.createOscillator();v.tb.type='sine';v.tg=C.createGain();v.tg.gain.value=0;v.tb.connect(v.tg);
   v.hy=C.createOscillator();v.hy.type='triangle';v.hg=C.createGain();v.hg.gain.value=0;v.hy.connect(v.hg);
-  v.sum=C.createGain();v.sum.gain.value=1;for(const n of[v.out,v.rg,v.ig,v.tg,v.hg])n.connect(v.sum);vapLayers(v,C);
+  v.sum=C.createGain();v.sum.gain.value=1;for(const n of[v.out,v.rg,v.ig,v.tg,v.hg,v.howlG])n.connect(v.sum);vapLayers(v,C);
   if(pan&&C.createStereoPanner){v.pan=C.createStereoPanner();v.sum.connect(v.pan);v.pan.connect(bus)}else v.sum.connect(bus);
-  for(const o of[v.o1,v.o2,v.fire,v.tb,v.hy])o.start();v.key=null;return v}
+  for(const o of[v.o1,v.o2,v.fire,v.tb,v.hy,v.o3,v.lopeO,v.lopeO2])o.start();v.key=null;return v}
 function buildEngineVoices(){AU.pv=makeVoice(AU.eng,false);AU.rv=[makeVoice(AU.eng,true),makeVoice(AU.eng,true)]}
 function setVoiceCar(v,key){if(v.key===key)return;const first=v.key===null;v.key=key;const VP=vap(key),sp=Object.assign({},ENG[key]||ENG._traffic,VP?{idle:VP.idle||(ENG[key]||{}).idle,rasp:VP.rasp??(ENG[key]||{}).rasp,exh:VP.exh||(ENG[key]||{}).exh}:{}),w=engineWave(ENG[key]||ENG._traffic,key in ENG?key:'_traffic');
-  v.o1.setPeriodicWave(w);v.o2.setPeriodicWave(w);v.spec=sp;v.vp=VP;v.ex.frequency.value=sp.exh;v.ex.gain.value=sp.deep?11:8;
+  v.o1.setPeriodicWave(w);v.o2.setPeriodicWave(w);v.o3.setPeriodicWave(w);v.spec=sp;v.vp=VP;v.ex.frequency.value=sp.exh;v.ex.gain.value=sp.deep?11:8;
+  const A=v.at=ARCHT[VP&&VP.arch]||ARCHT.traf;v.sh.curve=shCurve(A.drive*(VP&&VP.rasp?1+(VP.rasp-1)*.4:1));v.lp.Q.value=A.q;
+  v.fm1.gain.value=A.fm[0][2]*1.35;v.fm1.Q.value=A.fm[0][3];v.fm2.gain.value=A.fm[1][2]*1.35;v.fm2.Q.value=A.fm[1][3];v.howl.Q.value=A.howl?9:1;v.o2.detune.value=A.lope?14:A.drive<1.6?3:7;
   // switching vehicles: fade the old engine out and the new profile in
   if(v===AU.pv&&!first&&AU.c){const t=AU.c.currentTime,gn=v.sum.gain;gn.cancelScheduledValues(t);gn.setValueAtTime(0,t);gn.setTargetAtTime(1,t+.05,.25);v.dipT=t+.6}}
 function driveVoice(v,c,gain,rate,t,player){
   const sp=v.spec,red=sp.red,rpm=clamp(c.rpm||sp.idle,sp.idle*.8,red*1.02),th=Math.max(c.input?c.input.th:0,c.boosting?1:0),load=c.wrecked?0:th,f=rpm/120*rate;// cam frequency
   v.o1.frequency.setTargetAtTime(f,t,.012);v.o2.frequency.setTargetAtTime(f,t,.012);v.fire.frequency.setTargetAtTime(f*sp.cyl,t,.012);
   v.pre.gain.setTargetAtTime(.35+load*.9,t,.03);
-  v.lp.frequency.setTargetAtTime(Math.min(2600,(380+rpm*.15*(.6+sp.bright))*(.6+load*.5)+(sp.race?350:0)),t,.04);v.ex2.frequency.setTargetAtTime(Math.min(900,280+rpm*.05),t,.05);
+  const A=v.at||ARCHT.traf,rr0=rpm/red;
+  v.lp.frequency.setTargetAtTime(Math.min(A.lp[2],(A.lp[0]+rpm*A.lp[1]*(.7+sp.bright*.4))*(.6+load*.5)+(sp.race?300:0)),t,.04);
+  v.fm1.frequency.setTargetAtTime(Math.min(9000,A.fm[0][0]+rpm*A.fm[0][1]),t,.05);v.fm2.frequency.setTargetAtTime(Math.min(12000,A.fm[1][0]+rpm*A.fm[1][1]),t,.05);
+  {const ld=clamp((A.lope*(.45+((v.vp&&v.vp.lope)||0)*.8))*clamp(1.3-rr0*1.5,0,1)*.62,0,.8);v.lopeO.frequency.setTargetAtTime(f*.5,t,.03);v.lopeO2.frequency.setTargetAtTime(f*.25*1.07,t,.03);v.lopeD.gain.setTargetAtTime(ld*.6,t,.06);v.lopeD2.gain.setTargetAtTime(ld*.4,t,.06);v.lopeG.gain.setTargetAtTime(1-ld,t,.06)}
+  v.o3.frequency.setTargetAtTime(f*2,t,.012);v.o3g.gain.setTargetAtTime(A.oct*.45*clamp(rr0*1.3-.2,0,1)*(.4+load*.6),t,.04);
+  v.howl.frequency.setTargetAtTime(Math.min(9000,f*sp.cyl*1.5),t,.02);v.howlG.gain.setTargetAtTime(c.wrecked||sp.ev?0:A.howl*.07*clamp(rr0*1.4-.15,0,1)*(.35+load*.65)*gain,t,.05);v.ex2.frequency.setTargetAtTime(Math.min(900,280+rpm*.05),t,.05);
   v.rbp.frequency.setTargetAtTime(Math.min(1300,180+rpm*.08),t,.04);
   let g=(.22+load*.32+rpm/red*.16)*gain;const lim=v.vp?v.vp.lim:'hard';if(player&&rpm>red*.985&&th&&!c.wrecked){AU.lim=(AU.lim+1)%4;if(lim==='hard'&&AU.lim<2)g*=.2;else if(lim==='bounce'&&AU.lim%2)g*=.35;else if(lim==='soft')g*=.75+.25*Math.sin(t*60)}
   if(sp.ev)g=0;v.out.gain.setTargetAtTime(c.wrecked?.02*gain:g,t,.012);
-  v.rg.gain.setTargetAtTime(c.wrecked||sp.ev?0:(.03+load*.14*sp.rasp)*(rpm/red)*gain,t,.03);
+  v.rg.gain.setTargetAtTime(c.wrecked||sp.ev?0:(.03+load*.14*sp.rasp*A.rasp)*(rpm/red)*gain,t,.03);
   v.ig.gain.setTargetAtTime(sp.ev?0:load*rpm/red*.045*gain,t,.05);v.ib.frequency.setTargetAtTime(Math.min(1600,500+rpm*.09),t,.05);
   const boost=sp.turbo?clamp((rpm/red-.28)*1.7,0,1)*load:0,sc=sp.sc?rpm/red*(.4+load*.6):0;
-  v.tb.frequency.setTargetAtTime(sp.sc?rpm*.2*rate:(700+boost*1500+sp.turbo*60)*rate,t,.1);v.tg.gain.setTargetAtTime((boost*.014*((sp.turbo||0)>2?1.3:1)+sc*.018*(sp.sc||0))*gain,t,.12);
+  v.tb.frequency.setTargetAtTime(sp.sc?rpm*.2*rate:(700+boost*1500+sp.turbo*60)*rate,t,.1);v.tg.gain.setTargetAtTime((boost*.032*((sp.turbo||0)>2?1.3:1)+sc*.04*(sp.sc||0))*gain,t,.12);
   const hv=(sp.hybrid||sp.ev)?Math.abs(c.fwd?c.fwd():0):0;v.hy.frequency.setTargetAtTime((sp.ev?60+rpm/red*640:150+hv*22)*rate,t,.1);v.hg.gain.setTargetAtTime(sp.ev?(.07+.08*load)*clamp(rpm/red*1.6+.25,0,1)*gain:sp.hybrid?clamp(hv/60,0,1)*.018*sp.hybrid*gain:0,t,.1);
   vapDrive(v,c,gain,rate,t,rpm,red,load,player);if(player&&!(v.dipT>t))v.sum.gain.setTargetAtTime(1,t,.15);
   return boost}
@@ -3449,7 +3480,7 @@ function vselKey(code){
   if(code==='KeyQ'||code==='PageUp'){vselCategory(-1);return true}
   if(code==='KeyE'||code==='PageDown'){vselCategory(1);return true}
   if(code==='Enter'){vselSelect();return true}
-  if(code==='Space'){SHOW.rev=.9;return true}
+  if(code==='Space'){SHOW.rev=1.6;return true}
   if(code==='Tab'){SHOW.showcase=true;SHOW.scT=SHOW.t;sfx.ui('move');return true}
   if(code==='Escape'||code==='Backspace'){sfx.ui('back');startShowroom(SAVE.sel,'menu');setScreen('main');return true}
   return false}
@@ -3513,7 +3544,7 @@ function drawVsel(dt,prep){
   // control strip
   u.fillStyle='rgba(8,9,12,.86)';u.fillRect(0,VH-46,VW,46);u.fillStyle='rgba(255,106,0,.85)';u.fillRect(0,VH-46,VW,2);
   const hint=(x,key,txt,act)=>{u.save();u.fillStyle='rgba(255,106,0,.22)';u.strokeStyle='#FF6A00';u.lineWidth=2;u.beginPath();u.arc(x,VH-23,13,0,TAU);u.fill();u.stroke();u.restore();T(key,x,VH-18,key.length>2?9:12,'#fff','center',FT,0);T(txt,x+22,VH-15,22,'#e6f1ff','left',FT,3);UI.buttons.push({x:x-16,y:VH-44,w:150,h:42,act})};
-  hint(60,'ESC','Back',()=>vselKey('Escape'));hint(VW*.5,'▲▼','Change Car',()=>vselInClass(1));hint(VW-210,'ENT','Select',vselSelect);
+  hint(60,'ESC','Back',()=>vselKey('Escape'));hint(VW*.27,'SPACE','ฟังเสียงเครื่อง',()=>{SHOW.rev=1.6});hint(VW*.5,'▲▼','Change Car',()=>vselInClass(1));hint(VW-210,'ENT','Select',vselSelect);
   u.restore();
   if(UI.vselLoading)T('LOADING '+UI.vselLoading.toUpperCase()+'...',VW/2,VH*.5,22,'#fff','center',FT,4);
   if(SHOW.t<3.2){u.fillStyle='rgba(0,0,0,'+clamp(1-SHOW.t/1.2,0,1)+')';u.fillRect(0,0,VW,VH)}
@@ -4930,7 +4961,7 @@ function frame(now){
   if(UI.sel>=UI.buttons.length&&UI.buttons.length)UI.sel=UI.buttons.length-1;
   if(NET.room||NOTES.length)drawNotes(dt);
   if(UI.msgT>0){UI.msgT-=dt;u.globalAlpha=clamp(UI.msgT*2,0,1);sk(VW/2-260,VH-130,520,50,'rgba(8,10,22,.92)','#ffd23a');T(UI.msg,VW/2,VH-97,20,'#fff','center',FB,0);u.globalAlpha=1}
-  T('build 12-15 b27 chase intro · '+gx().q.toUpperCase(),VW-20,VH-28,10,'rgba(255,255,255,.35)','right',FP,0);
+  T('build 12-15 b28 engines · '+gx().q.toUpperCase(),VW-20,VH-28,10,'rgba(255,255,255,.35)','right',FP,0);
   if(UI.rErr)T('RENDER ERROR: '+UI.rErr,20,VH-40,13,'#ff6b6b','left',FP,0);
   if(SAVE.settings.fps)T(Math.round(fps)+' FPS',VW-20,VH-10,12,'#7dff4a','right',FP,0);
   audioUpdate();
