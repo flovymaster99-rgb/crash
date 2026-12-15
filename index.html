@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>CRASH: TAKEDOWN</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0c10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CRASH: TAKEDOWN">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,500;0,700;1,700;1,800;1,900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -773,7 +779,7 @@ function explode(x,y,pw,src){
     const k=1-d/R,J=16000*pw*k,nx=d>.1?dx/d:Math.random()-.5,ny=d>.1?dy/d:Math.random()-.5,dvv=J/c.mass;
     const rbx=c.def.bike?null:rbEnter(c);
     if(rbx){rbx.v[0]+=nx*dvv;rbx.v[2]+=ny*dvv;rbx.v[1]+=dvv*.42;rbx.w[0]+=rnd(-1,1)*dvv*.3;rbx.w[2]+=rnd(-1,1)*dvv*.3;rbx.w[1]+=rnd(-1,1)*dvv*.2}
-    else{c.vx+=nx*dvv;c.vy+=ny*dvv;c.vz=Math.max(c.vz,dvv*.35);c.z=Math.max(c.z,.02);c.rollV+=(Math.random()<.5?-1:1)*dvv*.5;c.w+=(Math.random()-.5)*dvv*.4}c.loss=1;
+    else if(!c.kine){c.vx+=nx*dvv;c.vy+=ny*dvv;c.vz=Math.max(c.vz,dvv*.35);c.z=Math.max(c.z,.02);c.rollV+=(Math.random()<.5?-1:1)*dvv*.5;c.w+=(Math.random()-.5)*dvv*.4}c.loss=1;
     if(credit&&c!==S.player)c.lastPlayerHit=S.T;
     c.lastCause='explosion';
     if(S.mode==='crash')crashInvolve(c,src,dvv);
@@ -1256,7 +1262,7 @@ function simStep(dt){
   for(const c of S.cars){if(!c.kine)stepCar(c,dt);else c.axes();if(c.inst)updateInstAnim(c,dt);if(c.kind!=='traffic')engineStep(c,dt)}
   if(S.state==='countdown')for(const c of S.cars)if(c.kind!=='traffic'&&!c.cineActor){c.vx=c.vy=c.w=0;if(c.input.th===0&&c===S.player)c.rpm=lerp(c.rpm||900,(c.def.redline||7000)*(KEYS.KeyW||KEYS.ArrowUp?.75:.14),.05)}
   // ramps: launch when crossing the lip
-  for(const c of S.cars){if(c.z>0||c.flipped||c.rb)continue;const ch=S.chunks.get(Math.floor(-c.y/CHUNK));if(!ch)continue;
+  for(const c of S.cars){if(c.kine||c.z>0||c.flipped||c.rb)continue;const ch=S.chunks.get(Math.floor(-c.y/CHUNK));if(!ch)continue;
     for(const rp of ch.ramps){const top=rp.y-rp.l/2;if(c.prevY>top&&c.y<=top&&Math.abs(c.x-rp.x)<rp.w/2+.3&&c.vy<-6){
       const sp=-c.vy,off=(c.x-rp.x)/(rp.w/2);c.vz=Math.min(14,sp*.24);c.z=1.2;
       if(Math.abs(off)>.55){c.rollV+=off*(2+sp*.05);c.w+=off*.3}
@@ -1311,6 +1317,7 @@ function handleKey(code){
   if(UI.screen==='intro'){if(['Enter','Space','Escape'].includes(code))introSkip();return}
   if(UI.screen==='bootgate'){if(['Enter','Space'].includes(code)){initAudio();bootStart()}return}
   if(UI.screen==='bootfilm'){if(['Enter','Space','Escape'].includes(code))bootEnd();return}
+  if(UI.screen==='oncine')return; // online film can't be skipped: everyone watches it together
   if(UI.screen==='vsel'&&vselKey(code))return;
   if(UI.screen==='prep'&&(code==='Escape'||code==='Backspace')){SHOW.prep=false;setScreen('vsel');sfx.ui('back');return}
   if(UI.screen==='game'){
@@ -3604,7 +3611,7 @@ function drawWipe(dt){if(UI.wipe===undefined||UI.wipe>=1||UI.screen==='game'||UI
   u.save();u.globalAlpha=1-k*.6;u.transform(1,0,-.45,1,0,0);u.fillStyle='rgba(255,122,26,.9)';u.fillRect(x0+VH*.45,0,26,VH);u.fillStyle='rgba(255,255,255,.85)';u.fillRect(x0+VH*.45+34,0,6,VH);u.fillStyle='rgba(0,0,0,.6)';u.fillRect(x0+VH*.45+40,0,VW*2,VH);u.restore()}
 function toast(m){UI.msg=m;UI.msgT=2.2}
 function bar(x,y,w,h,v,col,bg){u.fillStyle=bg||'rgba(255,255,255,.08)';sk(x,y,w,h,bg||'rgba(255,255,255,.1)',null,4);const n=12,gw2=w/n;for(let i=0;i<n;i++){if(i/n>=v)break;sk(x+i*gw2+1,y+1,gw2-3,h-2,col,null,4)}}
-function back(){const s=UI.screen;if(s==='tracks'&&UI.retTo){const r=UI.retTo;UI.retTo=null;setScreen(r);return}if(s==='main')return;else if(s==='cine'){cineSkip()}else if(s==='oncine'){oncSkip()}else if(s==='bootfilm'){bootEnd()}else if(s==='pause'){resume()}else if(s==='graphics'&&UI.gAdv){UI.gp=null;UI.gAdv=false;UI.sel=0;UI.scrT=UI.t}else if(s==='graphics'||s==='audio'){UI.gp=null;setScreen('settings')}else if(['vehicles','modes','tracks','garage','settings','credits','online'].includes(s))setScreen('main');else if(s==='room'){netLeave();toMenu()}}
+function back(){const s=UI.screen;if(s==='tracks'&&UI.retTo){const r=UI.retTo;UI.retTo=null;setScreen(r);return}if(s==='main')return;else if(s==='cine'){cineSkip()}else if(s==='oncine'){}else if(s==='bootfilm'){bootEnd()}else if(s==='pause'){resume()}else if(s==='graphics'&&UI.gAdv){UI.gp=null;UI.gAdv=false;UI.sel=0;UI.scrT=UI.t}else if(s==='graphics'||s==='audio'){UI.gp=null;setScreen('settings')}else if(['vehicles','modes','tracks','garage','settings','credits','online'].includes(s))setScreen('main');else if(s==='room'){netLeave();toMenu()}}
 function resume(){if(S.onlinePause){S.onlinePause=false;setScreen('game');return}S.state=S.prevState||'run';setScreen('game')}
 // ================= CINEMATIC RACE INTRO (30 s) =================
 // A scripted film staged inside a normal demo session: the cars are the game's own models, moving kinematically
@@ -3907,7 +3914,7 @@ function oncOverlay(dt){const Q=ONC;if(!Q){setScreen('game');return}
     const sh=Q.cur;if(sh&&(sh[1]==='tight'||sh[1]==='med')&&sh[2]){const a=sh[2],k=easeOut(clamp((t-sh[0])/.3,0,1));u.save();u.globalAlpha*=k;u.fillStyle='rgba(0,0,0,.55)';u.fillRect(70-(1-k)*40,VH*.74,360,58);u.fillStyle=a.me?MC.or:'#3ad1ff';u.fillRect(70-(1-k)*40,VH*.74,4,58);
       T((a.me?'YOU · ':'')+a.name,86-(1-k)*40,VH*.74+24,18,'#fff','left',FB,0);T(CARS[a.ci].name.toUpperCase(),86-(1-k)*40,VH*.74+46,12,'#cfd3da','left',FB,0);u.restore()}
     if(t>ONC_LEN-.45){u.fillStyle='rgba(0,0,0,'+clamp((t-(ONC_LEN-.45))/.45,0,1)+')';u.fillRect(0,0,VW,VH)}
-    btn('SKIP INTRO  ►►',VW-290,24,230,44,oncSkip,{size:17,edge:'rgba(255,255,255,.35)'});T('การแข่งเริ่มพร้อมกันทุกคน',VW-62,84,11,'#888','right',FB,0)}
+    T('การแข่งเริ่มพร้อมกันทุกคน',VW-62,40,12,'#aaa','right',FB,0)}
   else if(S.cineIn){u.fillStyle='rgba(0,0,0,'+clamp(1-S.cineIn.t/.45,0,1)+')';u.fillRect(0,0,VW,VH)}
 }
 // ================= BOOT FILM: 30 s police-chase action intro =================
@@ -4046,7 +4053,7 @@ function menuKey(code){
 const toV=e=>[e.clientX*DPR/UIK,e.clientY*DPR/UIK];
 const hit=(b,x,y)=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;
 ui.addEventListener('mousemove',e=>{const[x,y]=toV(e);UI.mx=x;UI.my=y;UI.buttons.forEach((b,i)=>{if(hit(b,x,y)&&UI.sel!==i){UI.sel=i;sfx.ui('move')}})});
-ui.addEventListener('mousedown',e=>{initAudio();const[x,y]=toV(e);if(UI.screen==='intro'){introSkip();return}if(UI.screen==='bootgate'){bootStart();return}if(UI.screen==='bootfilm'){bootEnd();return}if(UI.screen==='title'){setScreen('main');sfx.click();return}
+ui.addEventListener('mousedown',e=>{initAudio();const[x,y]=toV(e);if(UI.screen==='intro'){introSkip();return}if(UI.screen==='bootgate'){bootStart();return}if(UI.screen==='bootfilm'){bootEnd();return}if(UI.screen==='oncine')return;if(UI.screen==='title'){setScreen('main');sfx.click();return}
   for(let i=0;i<UI.buttons.length;i++){const b=UI.buttons[i];if(hit(b,x,y)){UI.sel=i;if(!b.ns)sfx.ui('confirm');b.act();return}}});
 
 // ================= UI: HUD (3D arcade style) =================
@@ -4678,7 +4685,10 @@ function netRooms(){const L=[];for(const p of NET.lobby){const q=p.presence||{};
 async function netCreate(){const A='abcdefghjkmnpqrstuvwxyz23456789';let code='ct-';for(let i=0;i<4;i++)code+=A[Math.random()*A.length|0];NET.ti=SAVE.track;NET.tod=SAVE.tod||'auto';NET.wx=SAVE.weather||'clear';await netJoin(code,true)}
 async function netJoin(code,host){
   if(!NET.ns)return;NET.busy={l:host?'CREATING ROOM':'JOINING ROOM '+code.slice(3).toUpperCase(),t:UI.t};
-  try{NET.room=await(NET.p2p?NET.ns.join(code,!!host):NET.ns.join(code))}catch(e){const c=e&&e.code||'error';NET.busy=null;toast({'no-room':'ไม่พบห้องนี้ — เช็กรหัสห้องอีกครั้ง','room-taken':'รหัสห้องนี้มีคนใช้แล้ว ลองสร้างใหม่','full':'ห้องเต็มแล้ว','timeout':'เชื่อมต่อไม่สำเร็จ (หมดเวลา) — เน็ตอาจบล็อกการต่อตรง','no-peerjs':'โหลดระบบออนไลน์ไม่สำเร็จ — เช็กอินเทอร์เน็ต'}[c]||'เข้าห้องไม่ได้ ('+c+')');return}
+  let tries=0;
+  for(;;){try{NET.room=await(NET.p2p?NET.ns.join(code,!!host):NET.ns.join(code));break}catch(e){const c=e&&e.code||'error';
+    if(c==='timeout'&&!host&&++tries<2){NET.busy={l:'ลองเชื่อมต่อใหม่ '+code.slice(3).toUpperCase(),t:UI.t};continue}
+    NET.busy=null;toast({'no-room':'ไม่พบห้องนี้ — เช็กรหัสห้องอีกครั้ง','room-taken':'รหัสห้องนี้มีคนใช้แล้ว ลองสร้างใหม่','full':'ห้องเต็มแล้ว','timeout':'เชื่อมต่อไม่สำเร็จ (หมดเวลา) — ให้โฮสต์สร้างห้องใหม่ หรือลองเปลี่ยนเน็ต (Wi-Fi ↔ มือถือ)','no-peerjs':'โหลดระบบออนไลน์ไม่สำเร็จ — เช็กอินเทอร์เน็ต'}[c]||'เข้าห้องไม่ได้ ('+c+')');return}}
   NET.busy=null;NET.code=code;NET.host=!!host;NET.go=null;NET.lastGo='';NET.peers=[];NET.hostOffOk=0;NET.ready=false;NET.dl=null;NET.starting=false;NET.joinT={};NET.hadHost=!!host;NET.hostSeen=performance.now();
   NET.room.onPeers(netRoomPeers,e=>{toast('หลุดจากห้อง');netLeave()});
   netRoomPresence();netLobbyPresence();setScreen('room');roomStage();sfx.ui('confirm');
@@ -4695,6 +4705,7 @@ function netRoomPresence(){if(!NET.room)return;
   if(NET.host){o.ti=NET.ti;o.tod=NET.tod;o.wx=NET.wx;o.go=NET.go;o.dl=NET.dl;o.cls=NET.cls??-1;o.trf=NET.trf??1}
   NET.room.presence(o).catch(()=>{})}
 function netHostPeer(){const v=NET.peers.filter(p=>p.kind==='viewer');return v.find(p=>(p.presence||{}).h===1)||null}
+try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 const NOTES=[];
 addEventListener('beforeunload',()=>{try{if(NET.room)NET.room.leave()}catch(e){}});
 function netNote(name,act,col,icon){NOTES.unshift({name,act,col:col||'#ff4d4d',icon:icon||'✖',t:0});if(NOTES.length>6)NOTES.pop()}
@@ -4778,7 +4789,7 @@ function netTrafficStep(rt){
   const ext=!Bn?Math.min(.25,Math.max(0,(rt-A.t)/1000)):0,seen=new Set();
   for(const e of A.tr){if(!Array.isArray(e)||e.length<9)continue;const id=e[0]|0;seen.add(id);let c=NET.trs.get(id);
     if(!c){const tt=TRAFFIC[e[1]|0]||TRAFFIC[0];c=makeTraffic(tt,e[2]|0,e[9]|0);if(!c)continue;c.netT=true;c.kine=true;c.tid=id;S.cars.push(c);NET.trs.set(id,c)}
-    const f=idx.get(id)||e;c.x=lerp(+e[3],+f[3],k)+(+e[6])*ext;c.y=lerp(+e[4],+f[4],k)+(+e[7])*ext;c.a=netLerpA(+e[5],+f[5],k);c.vx=+f[6];c.vy=+f[7];c.axes();
+    const f=idx.get(id)||e;c.x=lerp(+e[3],+f[3],k)+(+e[6])*ext;c.y=lerp(+e[4],+f[4],k)+(+e[7])*ext;c.a=netLerpA(+e[5],+f[5],k);c.vx=+f[6];c.vy=+f[7];if(!c.rb){c.z=0;c.vz=0;c.roll=0;c.rollV=0}c.axes();
     if(e[8]&&!c.wrecked){c.wrecked=true;c.total=100;c.dirty=true}}
   for(const [id,c] of NET.trs)if(!seen.has(id)){NET.trs.delete(id);const i=S.cars.indexOf(c);if(i>=0)S.cars.splice(i,1);if(c.inst)freeInst(c.inst)}
 }
@@ -4849,13 +4860,17 @@ function p2pRoom(){
     emit(){return Promise.resolve()},on(){return()=>{}},
     join(code,host){return p2pJoin(code,!!host)}};
 }
+// ICE servers: several public STUN servers; TURN relays can be added (e.g. a free Metered / Open Relay account) via P2P_TURN
+const P2P_TURN=[];
+function p2pIce(){let extra=[];try{extra=JSON.parse(localStorage.getItem('ct_turn')||'[]')}catch(e){}
+  return{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302','stun:stun3.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},...P2P_TURN,...(Array.isArray(extra)?extra:[])]}}
 function p2pJoin(code,host){
   const Peer=window.Peer;if(!Peer)return Promise.reject({code:'no-peerjs'});
   return new Promise((resolve,reject)=>{
     const st={known:new Map(),me:null,pres:{},peers:new Map(),pf:[],ef:[],conns:new Map(),hub:null,dead:false,pend:null,tick:null};
     let done=false;const fail=c=>{if(done)return;done=true;try{peer.destroy()}catch(_){}reject({code:c})};
     const ok=()=>{if(done)return;done=true;clearTimeout(to);resolve(room)};
-    const to=setTimeout(()=>fail('timeout'),15000);
+    const to=setTimeout(()=>fail('timeout'),25000);
     const list=()=>[p2pPeer({id:st.me,me:1,p:st.pres}),...[...st.peers].map(([id,p])=>p2pPeer({id,p}))];
     const emit=(chg)=>{const a=Object.freeze(list()),cur=new Map(a.map(p=>[p.peer,p])),J=[],U=[],L=[];
       for(const p of a){if(!st.known.has(p.peer))J.push(p);else if(chg&&(chg===true||chg.has(p.peer)))U.push(p)}
@@ -4864,7 +4879,9 @@ function p2pJoin(code,host){
     const die=c=>{if(st.dead)return;st.dead=true;clearInterval(st.tick);for(const f of st.ef)try{f({code:c})}catch(_){}};
     const snap=()=>({t:'s',ids:[st.me,...st.peers.keys()],peers:[[st.me,st.pres],...st.peers]});
     const bcast=(m,skip)=>{for(const[id,c]of st.conns)if(id!==skip&&c.open)try{c.send(m)}catch(_){}};
-    const peer=host?new Peer(P2P_PFX+code,{debug:0}):new Peer({debug:0});
+    const peer=host?new Peer(P2P_PFX+code,{debug:0,config:p2pIce()}):new Peer({debug:0,config:p2pIce()});
+    // the signalling server drops idle sockets; without this a host's room silently stops accepting new players (joins then time out)
+    peer.on('disconnected',()=>{if(st.dead||peer.destroyed)return;setTimeout(()=>{try{if(!peer.destroyed&&peer.disconnected)peer.reconnect()}catch(_){}},1000)});
     peer.on('error',e=>{const t=e&&e.type||'error';
       if(!done)fail(t==='unavailable-id'?'room-taken':t==='peer-unavailable'?'no-room':t);
       else if(t==='network'||t==='server-error'||t==='socket-error'){/* signalling lost: open data channels keep working */}});
@@ -4977,7 +4994,7 @@ function frame(now){
   if(UI.sel>=UI.buttons.length&&UI.buttons.length)UI.sel=UI.buttons.length-1;
   if(NET.room||NOTES.length)drawNotes(dt);
   if(UI.msgT>0){UI.msgT-=dt;u.globalAlpha=clamp(UI.msgT*2,0,1);sk(VW/2-260,VH-130,520,50,'rgba(8,10,22,.92)','#ffd23a');T(UI.msg,VW/2,VH-97,20,'#fff','center',FB,0);u.globalAlpha=1}
-  T('build 12-15 b29 net hits · '+gx().q.toUpperCase(),VW-20,VH-28,10,'rgba(255,255,255,.35)','right',FP,0);
+  T('build 12-15 b32 no skip · '+gx().q.toUpperCase(),VW-20,VH-28,10,'rgba(255,255,255,.35)','right',FP,0);
   if(UI.rErr)T('RENDER ERROR: '+UI.rErr,20,VH-40,13,'#ff6b6b','left',FP,0);
   if(SAVE.settings.fps)T(Math.round(fps)+' FPS',VW-20,VH-10,12,'#7dff4a','right',FP,0);
   audioUpdate();
